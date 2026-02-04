@@ -1,0 +1,19 @@
+# Dockerfile for Judge0 deployment on Render
+FROM judge0/judge0:1.13.0
+
+# Render requires binding to PORT environment variable
+ENV PORT=10000
+
+# Disable features that require privileged mode
+ENV CGROUP_ENABLE=false
+ENV ENABLE_PER_PROCESS_AND_THREAD_TIME_LIMIT=false
+ENV ENABLE_PER_PROCESS_AND_THREAD_MEMORY_LIMIT=false
+
+# Configure for stateless deployment
+ENV WORKERS=2
+
+# Expose port for Render
+EXPOSE 10000
+
+# Start Judge0 API
+CMD ["./scripts/server"]

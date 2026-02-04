@@ -1,0 +1,8 @@
+# PostgreSQL for Judge0
+FROM postgres:13-alpine
+
+# Initialize database for Judge0
+ENV POSTGRES_USER=judge0
+ENV POSTGRES_DB=judge0
+
+EXPOSE 5432

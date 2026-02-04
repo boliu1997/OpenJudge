@@ -1,0 +1,7 @@
+# Redis for Judge0
+FROM redis:6-alpine
+
+# Configure for Judge0
+CMD ["redis-server", "--appendonly", "yes"]
+
+EXPOSE 6379

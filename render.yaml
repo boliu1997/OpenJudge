@@ -1,0 +1,97 @@
+# Render deployment configuration
+services:
+  # PostgreSQL Database
+  - type: pserv
+    name: leetcode-db
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.postgres
+    disk:
+      name: leetcode-postgres-data
+      mountPath: /var/lib/postgresql/data
+      sizeGB: 1
+    envVars:
+      - key: POSTGRES_USER
+        value: judge0
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+      - key: POSTGRES_DB
+        value: judge0
+
+  # Redis Cache
+  - type: pserv
+    name: leetcode-redis
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.redis
+    envVars:
+      - key: REDIS_PASSWORD
+        generateValue: true
+
+  # Judge0 Code Execution Engine
+  - type: web
+    name: leetcode-judge0
+    env: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.judge0
+    envVars:
+      - key: REDIS_HOST
+        fromService:
+          type: pserv
+          name: leetcode-redis
+          property: host
+      - key: REDIS_PORT
+        value: "6379"
+      - key: POSTGRES_HOST
+        fromService:
+          type: pserv
+          name: leetcode-db
+          property: host
+      - key: POSTGRES_PORT
+        value: "5432"
+      - key: POSTGRES_DB
+        value: judge0
+      - key: POSTGRES_USER
+        value: judge0
+      - key: POSTGRES_PASSWORD
+        fromService:
+          type: pserv
+          name: leetcode-db
+          envVarKey: POSTGRES_PASSWORD
+
+  # Backend API
+  - type: web
+    name: leetcode-backend
+    env: node
+    plan: free
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: JUDGE0_API_URL
+        fromService:
+          type: web
+          name: leetcode-judge0
+          property: url
+      - key: FRONTEND_URL
+        fromService:
+          type: web
+          name: leetcode-frontend
+          property: url
+
+  # Frontend
+  - type: web
+    name: leetcode-frontend
+    env: static
+    plan: free
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: ./frontend/dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: leetcode-backend
+          property: url
